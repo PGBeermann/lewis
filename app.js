@@ -5,7 +5,22 @@ const poner = (k, v) => { try { localStorage.setItem('lewis.' + k, JSON.stringif
 let tAv; const aviso = t => { $av.textContent = t; $av.classList.add('ve'); clearTimeout(tAv); tAv = setTimeout(() => $av.classList.remove('ve'), 2800); };
 let hechas = leer('resueltas', []), notas = leer('notas', {}), nivel = leer('nivel', 1), instalar = null, prueba = null;
 const editores = {};
-const ir = h => { location.hash = h; };
+/* El navegador solo deja que la aplicación se cierre sola si no acumuló historial. Por eso, instalada o en el teléfono,
+   se navega sin agregar entradas, y el botón Atrás de Android se atiende con CloseWatcher. */
+const SIN_HIST = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true || ('CloseWatcher' in window && matchMedia('(pointer: coarse)').matches);
+let pila = [], vigia = null;
+const aqui = () => decodeURIComponent(location.hash.slice(1)) || 'inicio';
+const ir = h => {
+  if (!SIN_HIST) { location.hash = h; return; }
+  const a = aqui(); if (a === h) return;
+  if (h === 'inicio') pila = []; else pila.push(a);
+  history.replaceState(null, '', '#' + h); mostrar(); vigilar();
+};
+const vigilar = () => {
+  if (!SIN_HIST || !('CloseWatcher' in window)) return;
+  if (aqui() === 'inicio') { if (vigia) { vigia.onclose = null; vigia.destroy(); vigia = null; } return; }
+  if (!vigia) { vigia = new CloseWatcher(); vigia.onclose = () => { vigia = null; history.replaceState(null, '', '#' + (pila.pop() || 'inicio')); mostrar(); vigilar(); }; }
+};
 const azar = a => a[Math.floor(Math.random() * a.length)];
 const deNivel = n => MOLS.filter(m => m.nivel === n);
 /* Fórmulas escritas por el estudiante */
@@ -211,7 +226,7 @@ const salir = () => {
   document.body.append(d); d.showModal();
 };
 const despedida = () => {
-  $app.innerHTML = '<section class="adios"><h1>Hasta pronto</h1><p>Tu avance quedó guardado.</p><div hidden><p>Este navegador no permite que la aplicación se cierre sola. Ciérrala desde las aplicaciones recientes o cierra la pestaña.</p><button class="b" data-a="entrar">Volver a entrar</button></div></section>';
+  $app.innerHTML = '<section class="adios"><h1>Hasta pronto</h1><p>Tu avance quedó guardado.</p><div hidden><p>Ya puedes cerrar esta ventana.</p><button class="b" data-a="entrar">Volver a entrar</button></div></section>';
   setTimeout(() => { window.close(); setTimeout(() => { const x = Q('.adios div'); if (x) x.hidden = false; }, 350); }, 700);
 };
 /* Presentación */
@@ -243,6 +258,7 @@ $app.addEventListener('click', e => {
 const ruta = () => { const h = decodeURIComponent(location.hash.slice(1)) || 'inicio', i = h.indexOf('-'); return i < 0 ? [h] : [h.slice(0, i), h.slice(i + 1)]; };
 addEventListener('pointerdown', () => $av.classList.remove('ve'), true);
 const mostrar = () => { $av.classList.remove('ve'); const [r, id] = ruta(); P.accion = null; if (['inicio', 'aprender', 'practicar', 'evaluar'].includes(r)) P.origen = r === 'inicio' ? 'practicar' : r; (['inicio', 'aprender', 'practicar', 'evaluar', 'ver', 'hacer', 'prueba', 'escribir'].includes(r) ? P[r] : P.inicio)(id); };
+document.addEventListener('click', e => { const a = SIN_HIST && e.target.closest('a[href^="#"]'); if (a) { e.preventDefault(); ir(decodeURIComponent(a.getAttribute('href').slice(1))); } });
 addEventListener('hashchange', mostrar);
-mostrar();
+mostrar(); vigilar();
 if (!window.VISTA_PREVIA && 'serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});

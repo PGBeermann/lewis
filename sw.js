@@ -1,5 +1,5 @@
 /* Al publicar cambios, aumente VERSION para que los teléfonos descarguen los archivos nuevos */
-const VERSION = 'lewis-v4';
+const VERSION = 'lewis-v5';
 const ARCHIVOS = ['./', 'index.html', 'estilos.css', 'datos.js', 'quimica.js', 'resolver.js', 'banco.js', 'dibujo.js', 'editor.js', 'app.js', 'manifest.json',
   'fonts/ah-400.woff2', 'fonts/ah-700.woff2', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(ARCHIVOS.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));
