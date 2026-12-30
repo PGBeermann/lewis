@@ -37,13 +37,13 @@ const tablaV = () => `<div class="tabla">${['1', '2', '13', '14', '15', '16', '1
 
 const P = {};
 P.inicio = () => {
-  $app.innerHTML = `<main><section class="hero" style="padding-top:calc(14px + env(safe-area-inset-top))">${figura(construir(molDe('no3-')), { q: -1, min: 260, cargas: 'auto' })}<h1>Lewis paso a paso</h1><p>Construye moléculas electrón por electrón y descubre en qué te equivocas.</p><div class="fila"><button class="b" data-a="proponer">Proponme una fórmula</button><button class="b claro" data-ir="escribir">Escribir la mía</button></div></section>
+  $app.innerHTML = `<main><section class="hero"><div class="arriba"><button data-a="salir">${IC('<path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9.5"/>')}Salir</button></div>${figura(construir(molDe('no3-')), { q: -1, min: 260, cargas: 'auto' })}<h1>Lewis paso a paso</h1><p>Construye moléculas electrón por electrón y descubre en qué te equivocas.</p><div class="fila"><button class="b" data-a="proponer">Proponme una fórmula</button><button class="b claro" data-ir="escribir">Escribir la mía</button></div></section>
   <div class="pad"><h2>Elige tu nivel</h2><ul class="niv">${[1, 2, 3].map(n => { const t = conjunto(n); return `<li><button data-a="nivel" data-n="${n}"><i>${'•'.repeat(n)}</i><div><b>${NIVELES[n].n}</b><span>${NIVELES[n].d}</span></div><em>${t.filter(m => resuelta(n, m)).length}/${t.length}</em></button></li>`; }).join('')}</ul>
   ${enApp() || window.VISTA_PREVIA ? '' : `<button class="b2" data-a="instalar">Instalar en el teléfono</button>`}
   <details><summary>Referencias</summary><ul class="nota" style="padding-left:18px;display:grid;gap:8px">
   <li>Lewis, G. N. (1916). The Atom and the Molecule. <i>Journal of the American Chemical Society</i>, 38(4), 762–785. <a href="https://doi.org/10.1021/ja02261a002">doi.org/10.1021/ja02261a002</a></li>
   <li>IUPAC. Lewis formula. <i>Compendium of Chemical Terminology</i> (Gold Book). <a href="https://doi.org/10.1351/goldbook.L03513">doi.org/10.1351/goldbook.L03513</a></li>
-  <li>OpenStax. <i>Chemistry 2e</i>, sección 7.4: Formal Charges and Resonance. <a href="https://openstax.org/books/chemistry-2e/pages/7-4-formal-charges-and-resonance">openstax.org</a></li></ul></details></div></main>${nav('inicio')}`;
+  <li>OpenStax. <i>Chemistry 2e</i>, sección 7.4: Formal Charges and Resonance. <a href="https://openstax.org/books/chemistry-2e/pages/7-4-formal-charges-and-resonance">openstax.org</a></li></ul></details></div></main><p class="autor">Dr. Pedro González Beermann-Unachi</p>${nav('inicio')}`;
 };
 P.aprender = () => {
   const fig = (id, pie, op) => `<div class="fig">${S(id, op)}<p>${pie}</p></div>`;
@@ -202,6 +202,21 @@ P.prueba = () => {
   };
   pinta();
 };
+/* Salir: algunos navegadores no permiten que la aplicación se cierre sola; en ese caso se explica cómo hacerlo */
+const salir = () => {
+  const d = document.createElement('dialog'); d.className = 'salir'; d.setAttribute('aria-labelledby', 'ts');
+  d.innerHTML = '<h2 id="ts">¿Salir de Lewis paso a paso?</h2><p>Tu avance queda guardado en este dispositivo.</p><div class="fila"><button class="b2" value="no">Seguir aquí</button><button class="b" value="si">Salir</button></div>';
+  d.onclick = e => { const b = e.target.closest('button'); if (b) d.close(b.value); else if (e.target === d) d.close('no'); };
+  d.onclose = () => { const si = d.returnValue === 'si'; d.remove(); if (si) despedida(); };
+  document.body.append(d); d.showModal();
+};
+const despedida = () => {
+  $app.innerHTML = '<section class="adios"><h1>Hasta pronto</h1><p>Tu avance quedó guardado.</p><div hidden><p>Este navegador no permite que la aplicación se cierre sola. Ciérrala desde las aplicaciones recientes o cierra la pestaña.</p><button class="b" data-a="entrar">Volver a entrar</button></div></section>';
+  setTimeout(() => { window.close(); setTimeout(() => { const x = Q('.adios div'); if (x) x.hidden = false; }, 350); }, 700);
+};
+/* Presentación */
+{ const s = document.getElementById('splash'), quita = () => { if (s.classList.contains('va')) return; s.classList.add('va'); setTimeout(() => s.remove(), 450); };
+  if (window.VISTA_PREVIA) s?.remove(); else if (s) { s.onclick = quita; setTimeout(quita, 4200); } }
 /* Instalación */
 const enApp = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); instalar = e; });
@@ -222,6 +237,8 @@ $app.addEventListener('click', e => {
   else if (a === 'limpiar') { if (b.dataset.si) { propias = []; poner('propias', propias); P.practicar(); } else { b.dataset.si = 1; b.textContent = 'Toca otra vez para borrarlas'; } }
   else if (a === 'empezar') empezar();
   else if (a === 'instalar') pedirInstalar();
+  else if (a === 'salir') salir();
+  else if (a === 'entrar') P.inicio();
 });
 const ruta = () => { const h = decodeURIComponent(location.hash.slice(1)) || 'inicio', i = h.indexOf('-'); return i < 0 ? [h] : [h.slice(0, i), h.slice(i + 1)]; };
 addEventListener('pointerdown', () => $av.classList.remove('ve'), true);
